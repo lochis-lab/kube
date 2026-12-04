@@ -142,7 +142,7 @@ resource "helm_release" "authentik" {
   namespace  = "authentik"
   repository = "https://charts.goauthentik.io"
   chart      = "authentik"
-  version    = "2026.8.7"
+  version    = "2026.11.0"
 
   values = [yamlencode({
     authentik = {
