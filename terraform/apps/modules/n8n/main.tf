@@ -144,7 +144,7 @@ resource "kubernetes_deployment_v1" "n8n" {
           name = "n8n"
           # Rolling :latest tag — digest-pinned to the running image; Renovate
           # offers digest bumps (same as cloudreve/searxng).
-          image             = "docker.io/n8nio/n8n@sha256:ea94f42e49abeab5071e578052090c82d408d7aa993552b037a768f28d3f61b3"
+          image             = "docker.io/n8nio/n8n@sha256:239af82b5092901ccf086942e1312a535faf6e329053ba653dad310eba119d19"
           image_pull_policy = "Always"
           port {
             name           = "http"
