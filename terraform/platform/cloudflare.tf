@@ -22,10 +22,10 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "lochis" {
       { hostname = "osutracker.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:2460" },
       { hostname = "spookic.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:2459" },
       { hostname = "paloch.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:2460" },
-      { hostname = "abs.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:8443" },
+      { hostname = "abs.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:443" },
       # k3s revival 2026-11-16: the frontend pod (auto-school-frontend-dev) is
       # the production server again; the vinext Worker is being retired.
-      { hostname = "school.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:8443" },
+      { hostname = "school.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:443" },
       { hostname = "devschool.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:2459" },
       # k3s revival 2026-11-16: authentik auth host moves onto the tunnel —
       # forward-auth was broken by stale :2459 in the authentik provider
@@ -34,7 +34,7 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "lochis" {
       # A record for auth.vanderloch.com must be removed before/at apply —
       # A + proxied CNAME cannot coexist.
       { hostname = "auth.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:2459" },
-      { hostname = "cloudreve.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:8443" },
+      { hostname = "cloudreve.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:443" },
       { hostname = "gym.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:2459" },
 
       { hostname = "qt-dev.aerosol.dev", service = "https://traefik.traefik.svc.cluster.local:2459" },
