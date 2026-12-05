@@ -12,7 +12,7 @@ resource "kubernetes_manifest" "audiobookshelf_ir" {
       }
     }
     spec = {
-      entryPoints = ["outbound"]
+      entryPoints = ["websecure"]
       routes = [{
         kind  = "Rule"
         match = "Host(`abs.vanderloch.com`)"
@@ -36,7 +36,7 @@ resource "kubernetes_manifest" "audiobookshelf_ws_ir" {
       }
     }
     spec = {
-      entryPoints = ["outbound2"]
+      entryPoints = ["websecure"]
       routes = [{
         kind  = "Rule"
         match = "Host(`abs.vanderloch.com`)"

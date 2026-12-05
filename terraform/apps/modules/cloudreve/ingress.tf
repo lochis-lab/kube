@@ -13,7 +13,7 @@ resource "kubernetes_manifest" "cloudreve_ir" {
       }
     }
     spec = {
-      entryPoints = ["outbound2"]
+      entryPoints = ["websecure"]
       routes = [{
         kind     = "Rule"
         match    = "Host(`cloudreve.vanderloch.com`)"
