@@ -19,14 +19,14 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "lochis" {
       origin_server_name = "vanderloch.com"
     }
     ingress = [
-      { hostname = "osutracker.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:2460" },
-      { hostname = "spookic.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:2459" },
-      { hostname = "paloch.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:2460" },
+      { hostname = "osutracker.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:443" },
+      { hostname = "spookic.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:443" },
+      { hostname = "paloch.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:443" },
       { hostname = "abs.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:443" },
       # k3s revival 2026-11-16: the frontend pod (auto-school-frontend-dev) is
       # the production server again; the vinext Worker is being retired.
       { hostname = "school.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:443" },
-      { hostname = "devschool.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:2459" },
+      { hostname = "devschool.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:443" },
       # k3s revival 2026-11-16: authentik auth host moves onto the tunnel —
       # forward-auth was broken by stale :2459 in the authentik provider
       # external_host / outpost authentik_host / tenant base_url (all fixed
@@ -35,10 +35,10 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "lochis" {
       # A + proxied CNAME cannot coexist.
       { hostname = "auth.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:2459" },
       { hostname = "cloudreve.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:443" },
-      { hostname = "gym.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:2459" },
+      { hostname = "gym.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:443" },
 
-      { hostname = "qt-dev.aerosol.dev", service = "https://traefik.traefik.svc.cluster.local:2459" },
-      { hostname = "quickticket.aerosol.dev", service = "https://traefik.traefik.svc.cluster.local:2459" },
+      { hostname = "qt-dev.aerosol.dev", service = "https://traefik.traefik.svc.cluster.local:443" },
+      { hostname = "quickticket.aerosol.dev", service = "https://traefik.traefik.svc.cluster.local:443" },
       { hostname = "search-dev-qt.aerosol.dev", service = "https://traefik.traefik.svc.cluster.local:443"},
       { service = "http_status:404" }
     ]

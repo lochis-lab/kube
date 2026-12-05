@@ -17,7 +17,7 @@ resource "kubernetes_manifest" "opengym_ir" {
       }
     }
     spec = {
-      entryPoints = ["outbound"]
+      entryPoints = ["websecure"]
       routes = [{
         kind  = "Rule"
         match = "Host(`gym.vanderloch.com`)"

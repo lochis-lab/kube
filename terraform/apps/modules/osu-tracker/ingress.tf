@@ -13,7 +13,7 @@ resource "kubernetes_manifest" "osu_tracker_ir" {
       }
     }
     spec = {
-      entryPoints = ["outbound2"]
+      entryPoints = ["websecure"]
       routes = [{
         kind  = "Rule"
         match = "Host(`osutracker.vanderloch.com`)"

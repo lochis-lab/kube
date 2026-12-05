@@ -10,7 +10,7 @@ resource "kubernetes_manifest" "vocard_dashboard_ir" {
       }
     }
     spec = {
-      entryPoints = ["outbound"]
+      entryPoints = ["websecure"]
       routes = [{
         kind     = "Rule"
         match    = "Host(`spookic.vanderloch.com`)"

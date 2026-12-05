@@ -11,7 +11,7 @@ resource "kubernetes_manifest" "paloch_web_ir" {
       }
     }
     spec = {
-      entryPoints = ["outbound2"]
+      entryPoints = ["websecure"]
       routes = [{
         kind     = "Rule"
         match    = "Host(`paloch.vanderloch.com`)"
