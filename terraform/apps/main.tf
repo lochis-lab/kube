@@ -1,7 +1,7 @@
 module "audiobookshelf" {
-  source            = "./modules/audiobookshelf"
-  namespace         = kubernetes_namespace_v1.audiobookshelf.metadata[0].name
-  nfs_media_server  = var.nfs_media_server
+  source           = "./modules/audiobookshelf"
+  namespace        = kubernetes_namespace_v1.audiobookshelf.metadata[0].name
+  nfs_media_server = var.nfs_media_server
 }
 
 module "searxng" {
@@ -17,11 +17,11 @@ module "dealchis" {
 }
 
 module "osu_tracker" {
-  source              = "./modules/osu-tracker"
-  namespace           = kubernetes_namespace_v1.osu_tracker.metadata[0].name
-  osu_mongodb_uri     = var.osu_mongodb_uri
-  osu_client_secret   = var.osu_client_secret
-  osu_session_secret  = var.osu_session_secret
+  source             = "./modules/osu-tracker"
+  namespace          = kubernetes_namespace_v1.osu_tracker.metadata[0].name
+  osu_mongodb_uri    = var.osu_mongodb_uri
+  osu_client_secret  = var.osu_client_secret
+  osu_session_secret = var.osu_session_secret
 }
 
 module "homeassistant" {
@@ -30,9 +30,9 @@ module "homeassistant" {
 }
 
 module "cloudreve" {
-  source            = "./modules/cloudreve"
-  namespace         = kubernetes_namespace_v1.cloudreve.metadata[0].name
-  nfs_media_server  = var.nfs_media_server
+  source           = "./modules/cloudreve"
+  namespace        = kubernetes_namespace_v1.cloudreve.metadata[0].name
+  nfs_media_server = var.nfs_media_server
 }
 
 module "firecrawl" {
@@ -53,9 +53,9 @@ module "paloch" {
 # Adopted in place from portainer stack 192 (import ceremony — see PR body).
 # Stays in ns default: consumer is osu-tracker (svc DNS).
 module "mongo" {
-  source         = "./modules/mongo"
-  namespace      = "default"
-  root_password  = var.mongo_root_password
+  source        = "./modules/mongo"
+  namespace     = "default"
+  root_password = var.mongo_root_password
 }
 
 # Recreated in ns vocard (was default, portainer stack 363) — cutover runbook
