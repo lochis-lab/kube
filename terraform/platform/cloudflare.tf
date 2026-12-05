@@ -39,6 +39,7 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "lochis" {
 
       { hostname = "qt-dev.aerosol.dev", service = "https://traefik.traefik.svc.cluster.local:2459" },
       { hostname = "quickticket.aerosol.dev", service = "https://traefik.traefik.svc.cluster.local:2459" },
+      { hostname = "search-dev-qt.aerosol.dev", service = "https://traefik.traefik.svc.cluster.local:443"},
       { service = "http_status:404" }
     ]
   }
