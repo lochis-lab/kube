@@ -1,4 +1,8 @@
 resource "kubernetes_manifest" "paloch_web_ir" {
+  field_manager {
+    # kubectl-client-side-apply also claims these fields
+    force_conflicts = true
+  }
   manifest = {
     apiVersion = "traefik.io/v1alpha1"
     kind       = "IngressRoute"
@@ -11,7 +15,7 @@ resource "kubernetes_manifest" "paloch_web_ir" {
       }
     }
     spec = {
-      entryPoints = ["outbound2"]
+      entryPoints = ["websecure"]
       routes = [{
         kind     = "Rule"
         match    = "Host(`paloch.vanderloch.com`)"
