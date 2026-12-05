@@ -1,4 +1,8 @@
 resource "kubernetes_manifest" "paloch_web_ir" {
+  field_manager {
+    # kubectl-client-side-apply also claims these fields
+    force_conflicts = true
+  }
   manifest = {
     apiVersion = "traefik.io/v1alpha1"
     kind       = "IngressRoute"
