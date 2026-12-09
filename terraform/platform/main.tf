@@ -258,6 +258,12 @@ resource "helm_release" "traefik" {
     nodeSelector = {
       worker = "true"
     }
+    tlsOptions = {
+      default = {
+        minVersion = "VersionTLS13"
+        sniStrict = true
+      }
+    }
     ports = {
       outbound = {
         expose = {
