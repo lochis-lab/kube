@@ -12,6 +12,16 @@
 # Wiring:
 #   prod -> quickticket-postgres-prod / quickticket-redis-prod (main.tf)
 #
+# Env parity (2026-12): prod mirrors the dev api deployment's env contract
+# (see the quickticket repo deploy/k8s/api-dev.yaml) minus search/S3, which
+# have no prod backing stack yet. Dev also runs on the settings.py insecure
+# defaults (log.debug/profiling on, builtin frontend, session/cookie secrets
+# committed to the public repo) — prod overrides ALL of those explicitly.
+# Every BACKEND__* secretKeyRef below must exist in quickticket-secret-prod
+# BEFORE the rollout: optional:false refs fail pod creation otherwise.
+# Search (meilisearch + worker + search IR + tunnel/DNS) and S3 are
+# deliberate follow-ups, not omissions.
+#
 # Tag policy:
 #   prod is pinned; only moves via a deliberate tag-bump PR through Atlantis.
 #
@@ -44,8 +54,7 @@ resource "kubernetes_deployment_v1" "api_prod" {
     labels    = { app = "quickticket-prod" }
   }
   spec {
-    # 0 replicas for now, we do not have a pinned version e.g. v1.0.0
-    replicas = 0
+    replicas = 1
     strategy {
       type = "Recreate"
     }
@@ -60,11 +69,11 @@ resource "kubernetes_deployment_v1" "api_prod" {
         automount_service_account_token = false
         enable_service_links            = false
         container {
-          name              = "api"
+          name = "api"
           # PROMOTION = bump this tag in a PR (Atlantis plans/applies it)
           image             = "ghcr.io/thegamecracks/quickticket-api:1.0.0"
           image_pull_policy = "IfNotPresent"
-          command = ["sh", "-c", "alembic upgrade head && quickticket run"]
+          command           = ["sh", "-c", "alembic upgrade head && quickticket run"]
           port {
             name           = "http"
             container_port = 8000
@@ -99,6 +108,135 @@ resource "kubernetes_deployment_v1" "api_prod" {
             name  = "BACKEND__SECURITY__ALLOWED_HOSTS"
             value = "[\"quickticket.aerosol.dev\"]"
           }
+          # Prod hardening — settings.py defaults these to insecure values
+          # (debug on, profiling on, builtin test frontend); dev relies on
+          # those defaults, prod must not.
+          env {
+            name  = "BACKEND__LOG__DEBUG"
+            value = "0"
+          }
+          env {
+            name  = "BACKEND__LOG__PROFILING"
+            value = "0"
+          }
+          env {
+            name  = "BACKEND__FRONTEND__BUILTIN"
+            value = "0"
+          }
+          # Sessions / CSRF / cookie encryption: fresh-random, set in
+          # quickticket-secret-prod (Rancher/kubectl, unmanaged here).
+          env {
+            name = "BACKEND__SECURITY__SESSION_SECRET"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SECURITY__SESSION_SECRET"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__SECURITY__COOKIE_ENCRYPTION_SECRETS"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SECURITY__COOKIE_ENCRYPTION_SECRETS"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__SECURITY__CSRF_SECRET"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SECURITY__CSRF_SECRET"
+              }
+            }
+          }
+          # Pods (cloudflared, traefik) are the only proxies in front of the
+          # api — same pod-CIDR trust dev uses.
+          env {
+            name = "BACKEND__SECURITY__TRUSTED_PROXIES"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SECURITY__TRUSTED_PROXIES"
+              }
+            }
+          }
+          # OIDC: dedicated Keycloak client in the quickticket realm
+          # (redirect URIs bound to quickticket.aerosol.dev). Same discovery
+          # URL as dev; different client_id/secret.
+          env {
+            name = "BACKEND__OPENID__CLIENT_ID"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__OPENID__CLIENT_ID"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__OPENID__CLIENT_SECRET"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__OPENID__CLIENT_SECRET"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__OPENID__DISCOVERY_URL"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__OPENID__DISCOVERY_URL"
+              }
+            }
+          }
+          # OAuth redirect allowlist — prod host only.
+          env {
+            name = "BACKEND__FRONTEND__REDIRECT_URIS"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__FRONTEND__REDIRECT_URIS"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__FRONTEND__DEFAULT_REDIRECT_URI"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__FRONTEND__DEFAULT_REDIRECT_URI"
+              }
+            }
+          }
+          # Stripe: live restricted key + webhook signing secret. Unset
+          # settings mean checkout/webhook 503 — same behavior dev had
+          # before these were wired.
+          env {
+            name = "BACKEND__STRIPE__API_KEY"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__STRIPE__API_KEY"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__STRIPE__WEBHOOK_SECRET"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__STRIPE__WEBHOOK_SECRET"
+              }
+            }
+          }
+          env {
+            name  = "FORCE_COLOR"
+            value = "1"
+          }
           readiness_probe {
             tcp_socket {
               port = "http"
@@ -131,8 +269,8 @@ resource "kubernetes_service_v1" "api_prod" {
   spec {
     selector = { app = "quickticket-prod" }
     port {
-      name       = "http"
-      port       = 8000
+      name        = "http"
+      port        = 8000
       target_port = "http"
     }
   }
@@ -146,8 +284,7 @@ resource "kubernetes_deployment_v1" "web_prod" {
     labels    = { app = "quickticket-prod-web" }
   }
   spec {
-    # same as before
-    replicas = 0
+    replicas = 1
     selector {
       match_labels = { app = "quickticket-prod-web" }
     }
@@ -159,7 +296,7 @@ resource "kubernetes_deployment_v1" "web_prod" {
         automount_service_account_token = false
         enable_service_links            = false
         container {
-          name              = "web"
+          name = "web"
           # PROMOTION = bump this tag in the same PR as the api tag above
           image             = "ghcr.io/thegamecracks/quickticket-web:1.0.0"
           image_pull_policy = "IfNotPresent"
@@ -199,8 +336,8 @@ resource "kubernetes_service_v1" "web_prod" {
   spec {
     selector = { app = "quickticket-prod-web" }
     port {
-      name       = "http"
-      port       = 80
+      name        = "http"
+      port        = 80
       target_port = "http"
     }
   }
