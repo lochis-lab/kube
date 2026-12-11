@@ -78,6 +78,13 @@ resource "kubernetes_deployment_v1" "garage_prod" {
             "--single-node",
             "--default-bucket",
           ]
+          # named-port target for the tcp probes below + the Service. Without
+          # it the probes cannot resolve "s3" and the pod never goes Ready
+          # (strconv.Atoi probe errors, 2026-12-11).
+          port {
+            name           = "s3"
+            container_port = 3900
+          }
           env {
             name = "GARAGE_DEFAULT_ACCESS_KEY"
             value_from {
