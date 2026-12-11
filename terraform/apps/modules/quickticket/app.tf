@@ -44,8 +44,7 @@ resource "kubernetes_deployment_v1" "api_prod" {
     labels    = { app = "quickticket-prod" }
   }
   spec {
-    # 0 replicas for now, we do not have a pinned version e.g. v1.0.0
-    replicas = 0
+    replicas = 1
     strategy {
       type = "Recreate"
     }
