@@ -21,11 +21,11 @@ resource "kubernetes_deployment_v1" "api_prod" {
         automount_service_account_token = false
         enable_service_links            = false
         container {
-          name              = "api"
+          name = "api"
           # PROMOTION = bump this tag in a PR (Atlantis plans/applies it)
           image             = "ghcr.io/thegamecracks/quickticket-api:1.0.0"
           image_pull_policy = "IfNotPresent"
-          command = ["sh", "-c", "alembic upgrade head && quickticket run"]
+          command           = ["sh", "-c", "alembic upgrade head && quickticket run"]
           port {
             name           = "http"
             container_port = 8000
@@ -60,6 +60,64 @@ resource "kubernetes_deployment_v1" "api_prod" {
             name  = "BACKEND__SECURITY__ALLOWED_HOSTS"
             value = "[\"quickticket.aerosol.dev\"]"
           }
+          # Search: URL is in-cluster for the pod; PUBLIC_URL is what
+          # /api/search/config hands to browsers (routed in ingress.tf).
+          env {
+            name  = "BACKEND__SEARCH__URL"
+            value = "http://quickticket-meilisearch-prod.${var.namespace}.svc.cluster.local:7700"
+          }
+          env {
+            name  = "BACKEND__SEARCH__PUBLIC_URL"
+            value = "https://search-qt.aerosol.dev"
+          }
+          env {
+            name = "BACKEND__SEARCH__MASTER_API_KEY"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SEARCH__MASTER_API_KEY"
+              }
+            }
+          }
+          # S3 (garage): all four values live in quickticket-secret-prod,
+          # mirroring the dev secret layout. The access/secret pair is the
+          # SAME pair garage itself boots with (GARAGE_DEFAULT_* in s3.tf).
+          env {
+            name = "BACKEND__S3__URL"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__S3__URL"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__S3__REGION"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__S3__REGION"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__S3__ACCESS_KEY"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__S3__ACCESS_KEY"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__S3__SECRET_KEY"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__S3__SECRET_KEY"
+              }
+            }
+          }
           readiness_probe {
             tcp_socket {
               port = "http"
@@ -92,8 +150,8 @@ resource "kubernetes_service_v1" "api_prod" {
   spec {
     selector = { app = "quickticket-prod" }
     port {
-      name       = "http"
-      port       = 8000
+      name        = "http"
+      port        = 8000
       target_port = "http"
     }
   }
@@ -120,7 +178,7 @@ resource "kubernetes_deployment_v1" "web_prod" {
         automount_service_account_token = false
         enable_service_links            = false
         container {
-          name              = "web"
+          name = "web"
           # PROMOTION = bump this tag in the same PR as the api tag above
           image             = "ghcr.io/thegamecracks/quickticket-web:1.0.0"
           image_pull_policy = "IfNotPresent"
@@ -160,9 +218,132 @@ resource "kubernetes_service_v1" "web_prod" {
   spec {
     selector = { app = "quickticket-prod-web" }
     port {
-      name       = "http"
-      port       = 80
+      name        = "http"
+      port        = 80
       target_port = "http"
+    }
+  }
+}
+
+# ------------------------------------------------------------ worker (prod) --
+# Mirrors deploy/k8s/worker-dev.yaml in the quickticket repo: same env
+# contract as the api (search + OpenID refs) plus the asynctasq redis
+# driver. Without it, prod queue tasks (emails, search indexing) enqueue
+# forever and never run. No ports/probes by design (same as dev).
+resource "kubernetes_deployment_v1" "worker_prod" {
+  metadata {
+    name      = "quickticket-worker-prod"
+    namespace = var.namespace
+    labels    = { app = "quickticket-worker-prod" }
+  }
+  spec {
+    replicas = 1
+    strategy {
+      type = "Recreate"
+    }
+    selector {
+      match_labels = { app = "quickticket-worker-prod" }
+    }
+    template {
+      metadata {
+        labels = { app = "quickticket-worker-prod" }
+      }
+      spec {
+        automount_service_account_token = false
+        enable_service_links            = false
+        container {
+          name              = "worker"
+          image             = "ghcr.io/thegamecracks/quickticket-api:1.0.0" # PROMOTION: bump with api_prod
+          image_pull_policy = "IfNotPresent"
+          command           = ["quickticket", "worker"]
+          env {
+            name = "POSTGRES_PASSWORD"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "POSTGRES_PASSWORD"
+              }
+            }
+          }
+          env {
+            name = "REDIS_PASSWORD"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "REDIS_PASSWORD"
+              }
+            }
+          }
+          env {
+            name  = "BACKEND__DB__URL"
+            value = "postgresql+psycopg://quickticket:$(POSTGRES_PASSWORD)@quickticket-postgres-prod.${var.namespace}.svc.cluster.local:5432/quickticket"
+          }
+          env {
+            name  = "BACKEND__CACHE__URL"
+            value = "redis://default:$(REDIS_PASSWORD)@quickticket-redis-prod.${var.namespace}.svc.cluster.local:6379/0"
+          }
+          env {
+            name  = "ASYNCTASQ_DRIVER"
+            value = "redis"
+          }
+          env {
+            name  = "ASYNCTASQ_REDIS_URL"
+            value = "redis://default:$(REDIS_PASSWORD)@quickticket-redis-prod.${var.namespace}.svc.cluster.local:6379/0"
+          }
+          env {
+            name  = "BACKEND__SEARCH__URL"
+            value = "http://quickticket-meilisearch-prod.${var.namespace}.svc.cluster.local:7700"
+          }
+          env {
+            name  = "BACKEND__SEARCH__PUBLIC_URL"
+            value = "https://search-qt.aerosol.dev"
+          }
+          env {
+            name = "BACKEND__SEARCH__MASTER_API_KEY"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SEARCH__MASTER_API_KEY"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__OPENID__CLIENT_ID"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__OPENID__CLIENT_ID"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__OPENID__CLIENT_SECRET"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__OPENID__CLIENT_SECRET"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__OPENID__DISCOVERY_URL"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__OPENID__DISCOVERY_URL"
+              }
+            }
+          }
+          env {
+            name  = "FORCE_COLOR"
+            value = "1"
+          }
+          resources {
+            requests = { cpu = "50m", memory = "128Mi" }
+            limits   = { cpu = "500m", memory = "512Mi" }
+          }
+        }
+      }
     }
   }
 }

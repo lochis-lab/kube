@@ -281,6 +281,38 @@ resource "kubernetes_service_v1" "postgres_prod" {
   }
 }
 
+# --- Search + S3 PVCs (prod) ----------------------------------------------
+# New claims (nothing to adopt): sizes are starting choices — Longhorn
+# expands online, so err small and grow when needed.
+
+resource "kubernetes_persistent_volume_claim_v1" "meilisearch_data_prod" {
+  metadata {
+    name      = "quickticket-meilisearch-data-prod"
+    namespace = var.namespace
+  }
+  spec {
+    access_modes       = ["ReadWriteOnce"]
+    storage_class_name = "longhorn"
+    resources {
+      requests = { storage = "1Gi" } # same as dev
+    }
+  }
+}
+
+resource "kubernetes_persistent_volume_claim_v1" "garage_data_prod" {
+  metadata {
+    name      = "quickticket-garage-data-prod"
+    namespace = var.namespace
+  }
+  spec {
+    access_modes       = ["ReadWriteOnce"]
+    storage_class_name = "longhorn"
+    resources {
+      requests = { storage = "2Gi" } # uploads grow; expandable
+    }
+  }
+}
+
 # --- Redis (dev + prod) ---------------------------------------------------
 
 resource "kubernetes_deployment_v1" "redis_dev" {
