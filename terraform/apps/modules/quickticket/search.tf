@@ -47,6 +47,14 @@ resource "kubernetes_deployment_v1" "meilisearch_prod" {
               }
             }
           }
+          # Renovate bumps meili minors frequently; meili refuses to boot on
+          # an older db format without this flag (1.59 -> 1.60.1 crashloop,
+          # 2026-12-11: "database version is incompatible with your current
+          # engine version"). No-op when the format already matches.
+          env {
+            name  = "MEILI_UPGRADE_DB"
+            value = "true"
+          }
           # Production mode requires a master key and quiets dev logging.
           env {
             name  = "MEILI_ENV"
