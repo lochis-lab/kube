@@ -122,6 +122,15 @@ resource "kubernetes_job_v1" "search_init_prod" {
     namespace = var.namespace
     labels    = { app = "quickticket-search-init-prod" }
   }
+  # init-key + init-indexes take ~70-80s per run (pod boot + meili round-trips);
+  # the provider's default job-completion wait is ~60s and errors "not in
+  # complete state" right as the job succeeds. Both applies hit exactly this
+  # race — the job itself completed fine (and is idempotent: second run said
+  # "key/index up to date"). Give the wait room to match reality.
+  timeouts {
+    create = "10m"
+    update = "10m"
+  }
   spec {
     backoff_limit           = 3
     active_deadline_seconds = 300
