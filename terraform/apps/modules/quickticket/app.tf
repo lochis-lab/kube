@@ -165,8 +165,7 @@ resource "kubernetes_deployment_v1" "web_prod" {
     labels    = { app = "quickticket-prod-web" }
   }
   spec {
-    # same as before
-    replicas = 0
+    replicas = 1 
     selector {
       match_labels = { app = "quickticket-prod-web" }
     }
