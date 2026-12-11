@@ -39,7 +39,11 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "lochis" {
 
       { hostname = "qt-dev.aerosol.dev", service = "https://traefik.traefik.svc.cluster.local:443" },
       { hostname = "quickticket.aerosol.dev", service = "https://traefik.traefik.svc.cluster.local:443" },
-      { hostname = "search-dev-qt.aerosol.dev", service = "https://traefik.traefik.svc.cluster.local:443"},
+      { hostname = "search-dev-qt.aerosol.dev", service = "https://traefik.traefik.svc.cluster.local:443" },
+      # quickticket prod search — browsers query meilisearch directly; the
+      # Host-routed IngressRoute lives in terraform/apps (modules/quickticket
+      # /ingress.tf, quickticket-meilisearch-prod). Same shape as dev.
+      { hostname = "search-qt.aerosol.dev", service = "https://traefik.traefik.svc.cluster.local:443" },
       { service = "http_status:404" }
     ]
   }
@@ -188,6 +192,15 @@ resource "cloudflare_dns_record" "search-dev-qt" {
 resource "cloudflare_dns_record" "quickticket" {
   zone_id = var.cloudflare_zone_id_aerosol
   name    = "quickticket"
+  content = "${cloudflare_zero_trust_tunnel_cloudflared.lochis.id}.cfargotunnel.com"
+  type    = "CNAME"
+  ttl     = 1
+  proxied = true
+}
+
+resource "cloudflare_dns_record" "search-qt" {
+  zone_id = var.cloudflare_zone_id_aerosol
+  name    = "search-qt"
   content = "${cloudflare_zero_trust_tunnel_cloudflared.lochis.id}.cfargotunnel.com"
   type    = "CNAME"
   ttl     = 1
