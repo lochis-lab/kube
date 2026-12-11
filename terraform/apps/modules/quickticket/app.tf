@@ -118,6 +118,133 @@ resource "kubernetes_deployment_v1" "api_prod" {
               }
             }
           }
+          # Prod hardening — settings.py defaults these to insecure values
+          # (debug on, profiling on, builtin test frontend); dev relies on
+          # those defaults, prod must not.
+          env {
+            name  = "BACKEND__LOG__DEBUG"
+            value = "0"
+          }
+          env {
+            name  = "BACKEND__LOG__PROFILING"
+            value = "0"
+          }
+          env {
+            name  = "BACKEND__FRONTEND__BUILTIN"
+            value = "0"
+          }
+          # Sessions / CSRF / cookie encryption: fresh-random, set in
+          # quickticket-secret-prod (Rancher/kubectl, unmanaged here).
+          env {
+            name = "BACKEND__SECURITY__SESSION_SECRET"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SECURITY__SESSION_SECRET"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__SECURITY__COOKIE_ENCRYPTION_SECRETS"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SECURITY__COOKIE_ENCRYPTION_SECRETS"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__SECURITY__CSRF_SECRET"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SECURITY__CSRF_SECRET"
+              }
+            }
+          }
+          # Pods (traefik) are the only proxies in front of the api — same
+          # pod-CIDR trust dev uses.
+          env {
+            name = "BACKEND__SECURITY__TRUSTED_PROXIES"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SECURITY__TRUSTED_PROXIES"
+              }
+            }
+          }
+          # OIDC: same Keycloak realm as dev (sso.thegamecracks.xyz,
+          # realm quickticket); client redirect allowlist covers the prod
+          # host. Frontend redirect URIs are prod-host-only.
+          env {
+            name = "BACKEND__OPENID__CLIENT_ID"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__OPENID__CLIENT_ID"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__OPENID__CLIENT_SECRET"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__OPENID__CLIENT_SECRET"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__OPENID__DISCOVERY_URL"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__OPENID__DISCOVERY_URL"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__FRONTEND__REDIRECT_URIS"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__FRONTEND__REDIRECT_URIS"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__FRONTEND__DEFAULT_REDIRECT_URI"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__FRONTEND__DEFAULT_REDIRECT_URI"
+              }
+            }
+          }
+          # Stripe: test-mode keys copied from dev for now; unset settings
+          # mean checkout/webhook 503. Swap live keys before real payments.
+          env {
+            name = "BACKEND__STRIPE__API_KEY"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__STRIPE__API_KEY"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__STRIPE__WEBHOOK_SECRET"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__STRIPE__WEBHOOK_SECRET"
+              }
+            }
+          }
+          env {
+            name  = "FORCE_COLOR"
+            value = "1"
+          }
           readiness_probe {
             tcp_socket {
               port = "http"
@@ -165,7 +292,7 @@ resource "kubernetes_deployment_v1" "web_prod" {
     labels    = { app = "quickticket-prod-web" }
   }
   spec {
-    replicas = 1 
+    replicas = 1
     selector {
       match_labels = { app = "quickticket-prod-web" }
     }
