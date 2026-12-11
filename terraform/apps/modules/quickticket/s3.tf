@@ -70,7 +70,7 @@ resource "kubernetes_deployment_v1" "garage_prod" {
         enable_service_links            = false
         container {
           name              = "garage"
-          image             = "docker.io/dxflrs/garage:v2.5.0" # same as dev
+          image             = "docker.io/dxflrs/garage:v2.6.0" # same as dev
           image_pull_policy = "IfNotPresent"
           command = [
             "/garage",
