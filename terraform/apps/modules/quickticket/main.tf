@@ -281,6 +281,38 @@ resource "kubernetes_service_v1" "postgres_prod" {
   }
 }
 
+# --- Search + S3 PVCs (prod) ----------------------------------------------
+# New claims (nothing to adopt): sizes are starting choices — Longhorn
+# expands online, so err small and grow when needed.
+
+resource "kubernetes_persistent_volume_claim_v1" "meilisearch_data_prod" {
+  metadata {
+    name      = "quickticket-meilisearch-data-prod"
+    namespace = var.namespace
+  }
+  spec {
+    access_modes       = ["ReadWriteOnce"]
+    storage_class_name = "longhorn"
+    resources {
+      requests = { storage = "1Gi" } # same as dev
+    }
+  }
+}
+
+resource "kubernetes_persistent_volume_claim_v1" "garage_data_prod" {
+  metadata {
+    name      = "quickticket-garage-data-prod"
+    namespace = var.namespace
+  }
+  spec {
+    access_modes       = ["ReadWriteOnce"]
+    storage_class_name = "longhorn"
+    resources {
+      requests = { storage = "2Gi" } # uploads grow; expandable
+    }
+  }
+}
+
 # --- Redis (dev + prod) ---------------------------------------------------
 
 resource "kubernetes_deployment_v1" "redis_dev" {
@@ -306,7 +338,7 @@ resource "kubernetes_deployment_v1" "redis_dev" {
         enable_service_links            = false # matches live
         container {
           name              = "redis"
-          image             = "redis:8.12.1-alpine" # live tag kept as-is
+          image             = "redis:8.12.2-alpine" # live tag kept as-is
           image_pull_policy = "IfNotPresent"
           # requirepass comes from the env var below (secret-ref only).
           command = ["redis-server", "--requirepass", "$(REDIS_PASSWORD)", "--appendonly", "yes"]
@@ -395,7 +427,7 @@ resource "kubernetes_deployment_v1" "redis_prod" {
         enable_service_links            = false # matches live
         container {
           name              = "redis"
-          image             = "redis:8.12.1-alpine" # live tag kept as-is
+          image             = "redis:8.12.2-alpine" # live tag kept as-is
           image_pull_policy = "IfNotPresent"
           command           = ["redis-server", "--requirepass", "$(REDIS_PASSWORD)", "--appendonly", "yes"]
           port {
