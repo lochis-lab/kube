@@ -338,7 +338,7 @@ resource "kubernetes_deployment_v1" "redis_dev" {
         enable_service_links            = false # matches live
         container {
           name              = "redis"
-          image             = "redis:8.12.1-alpine" # live tag kept as-is
+          image             = "redis:8.12.2-alpine" # live tag kept as-is
           image_pull_policy = "IfNotPresent"
           # requirepass comes from the env var below (secret-ref only).
           command = ["redis-server", "--requirepass", "$(REDIS_PASSWORD)", "--appendonly", "yes"]
@@ -427,7 +427,7 @@ resource "kubernetes_deployment_v1" "redis_prod" {
         enable_service_links            = false # matches live
         container {
           name              = "redis"
-          image             = "redis:8.12.1-alpine" # live tag kept as-is
+          image             = "redis:8.12.2-alpine" # live tag kept as-is
           image_pull_policy = "IfNotPresent"
           command           = ["redis-server", "--requirepass", "$(REDIS_PASSWORD)", "--appendonly", "yes"]
           port {
