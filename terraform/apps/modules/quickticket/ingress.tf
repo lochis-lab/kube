@@ -102,8 +102,8 @@ resource "kubernetes_manifest" "qt_dev_ir" {
       entryPoints = ["websecure"]
       routes = [
         {
-          kind  = "Rule"
-          match = "Host(`qt-dev.aerosol.dev`) && PathPrefix(`/api`)"
+          kind     = "Rule"
+          match    = "Host(`qt-dev.aerosol.dev`) && PathPrefix(`/api`)"
           services = [{ name = "quickticket-dev", port = 8000, scheme = "http" }]
         },
         {
@@ -133,8 +133,8 @@ resource "kubernetes_manifest" "qt_prod_ir" {
       entryPoints = ["websecure"]
       routes = [
         {
-          kind  = "Rule"
-          match = "Host(`quickticket.aerosol.dev`) && PathPrefix(`/api`)"
+          kind     = "Rule"
+          match    = "Host(`quickticket.aerosol.dev`) && PathPrefix(`/api`)"
           services = [{ name = "quickticket-prod", port = 8000, scheme = "http" }]
         },
         {
@@ -145,6 +145,71 @@ resource "kubernetes_manifest" "qt_prod_ir" {
         }
       ]
       tls = { secretName = "aerosol-tls" }
+    }
+  }
+}
+
+# ---- Search + S3 public routes (prod) --------------------------------------
+# search: browsers query meilisearch directly (the api hands out a
+# search-only key derived from the master key). garage: raw TCP through the
+# outbound entrypoint, same shape as the dev DB/redis routes. The s3-http1
+# TLSOption it references is UNMANAGED (applied from the quickticket repo's
+# ingress-dev.yaml for the dev route; same namespace) — do NOT redeclare it
+# here, the live object would conflict.
+
+resource "kubernetes_manifest" "meilisearch_prod_ir" {
+  manifest = {
+    apiVersion = "traefik.io/v1alpha1"
+    kind       = "IngressRoute"
+    metadata = {
+      name      = "quickticket-meilisearch-prod"
+      namespace = var.namespace
+      annotations = {
+        "kubernetes.io/ingress.class" = "traefik-external"
+      }
+    }
+    spec = {
+      entryPoints = ["websecure"]
+      routes = [{
+        kind     = "Rule"
+        match    = "Host(`search-qt.aerosol.dev`)"
+        services = [{ name = "quickticket-meilisearch-prod", port = 7700, scheme = "http" }]
+      }]
+      tls = { secretName = "aerosol-tls" }
+    }
+  }
+}
+
+resource "kubernetes_manifest" "garage_prod_irtcp" {
+  manifest = {
+    apiVersion = "traefik.io/v1alpha1"
+    kind       = "IngressRouteTCP"
+    metadata = {
+      name      = "quickticket-garage-prod"
+      namespace = var.namespace
+      annotations = {
+        "kubernetes.io/ingress.class" = "traefik-external"
+      }
+    }
+    spec = {
+      entryPoints = ["outbound"]
+      routes = [{
+        match = "HostSNI(`garage-qt.aerosol.dev`)"
+        services = [{
+          name = "quickticket-garage-prod"
+          port = 3900
+        }]
+      }]
+      tls = {
+        secretName = "aerosol-tls"
+        # pins ALPN to http/1.1 — traefik TCP routes are raw TCP after TLS
+        # termination and its default h2 offer breaks S3 clients (HTTP2
+        # framing error against garage's HTTP/1.1-only API)
+        options = {
+          name      = "s3-http1"
+          namespace = var.namespace
+        }
+      }
     }
   }
 }
