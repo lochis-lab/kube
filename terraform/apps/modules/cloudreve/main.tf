@@ -184,7 +184,7 @@ resource "kubernetes_deployment_v1" "cloudreve" {
         container {
           # rolling release — digest-pinned (searxng pattern, Renovate bumps digests)
           name              = "cloudreve"
-          image             = "docker.io/cloudreve/cloudreve:latest@sha256:5c6c5baf7fa5bc6e1bb9a7509c09dde00e80b618d180244eb1d5f7e36b358ea2"
+          image             = "docker.io/cloudreve/cloudreve:latest@sha256:a71c51548f8c6795cd4d9a7a069768a3ffccf7494003bd05594f683a25232deb"
           image_pull_policy = "Always"
           port {
             name           = "http"
