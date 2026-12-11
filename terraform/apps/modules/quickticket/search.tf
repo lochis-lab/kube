@@ -32,7 +32,7 @@ resource "kubernetes_deployment_v1" "meilisearch_prod" {
         enable_service_links            = false
         container {
           name              = "meilisearch"
-          image             = "docker.io/getmeili/meilisearch:v1.59.0" # same as dev
+          image             = "docker.io/getmeili/meilisearch:v1.60.1" # same as dev
           image_pull_policy = "IfNotPresent"
           port {
             name           = "http"
