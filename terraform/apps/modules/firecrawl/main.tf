@@ -74,7 +74,7 @@ resource "kubernetes_deployment_v1" "nuq_postgres" {
       spec {
         container {
           name            = "nuq-postgres"
-          image           = "ghcr.io/firecrawl/nuq-postgres@sha256:ee267d9b736b15939c8306029d138ec98b38896bcdfb62f7aaa54f5118b61426"
+          image           = "ghcr.io/firecrawl/nuq-postgres@sha256:c2e33ff3b8d462800132cb4d9d00ea0069fb046784a85b471293931386b35fc5"
           image_pull_policy = "IfNotPresent"
           port {
             container_port = 5432
