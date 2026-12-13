@@ -241,6 +241,55 @@ resource "kubernetes_deployment_v1" "api_prod" {
               }
             }
           }
+          # SMTP: unset settings make ticket emails fall back to
+          # LogEmailSender (log only). Values live in
+          # quickticket-secret-prod (Rancher/kubectl, unmanaged here),
+          # mirroring the dev secret layout; port 465 implies implicit TLS.
+          env {
+            name = "BACKEND__SMTP__HOST"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SMTP__HOST"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__SMTP__PORT"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SMTP__PORT"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__SMTP__USERNAME"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SMTP__USERNAME"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__SMTP__PASSWORD"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SMTP__PASSWORD"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__SMTP__FROM_EMAIL"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SMTP__FROM_EMAIL"
+              }
+            }
+          }
           env {
             name  = "FORCE_COLOR"
             value = "1"
@@ -457,6 +506,54 @@ resource "kubernetes_deployment_v1" "worker_prod" {
               secret_key_ref {
                 name = "quickticket-secret-prod"
                 key  = "BACKEND__OPENID__DISCOVERY_URL"
+              }
+            }
+          }
+          # SMTP: the worker is where ticket emails are actually sent
+          # (tasks/tickets.py -> EmailSenderDep); without these the sender
+          # falls back to LogEmailSender. Same secret keys as api_prod.
+          env {
+            name = "BACKEND__SMTP__HOST"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SMTP__HOST"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__SMTP__PORT"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SMTP__PORT"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__SMTP__USERNAME"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SMTP__USERNAME"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__SMTP__PASSWORD"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SMTP__PASSWORD"
+              }
+            }
+          }
+          env {
+            name = "BACKEND__SMTP__FROM_EMAIL"
+            value_from {
+              secret_key_ref {
+                name = "quickticket-secret-prod"
+                key  = "BACKEND__SMTP__FROM_EMAIL"
               }
             }
           }
