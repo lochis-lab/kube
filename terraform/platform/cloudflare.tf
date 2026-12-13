@@ -207,6 +207,15 @@ resource "cloudflare_dns_record" "search-qt" {
   proxied = true
 }
 
+resource "cloudflare_dns_record" "cloudreve" {
+  zone_id = var.cloudflare_zone_id_vanderloch
+  name    = "cloudreve"
+  content = "${cloudflare_zero_trust_tunnel_cloudflared.lochis.id}.cfargotunnel.com"
+  type    = "CNAME"
+  ttl     = 1
+  proxied = true
+}
+
 output "tunnel_token" {
   # v5 provider dropped the `.token` attribute — the token is just base64 JSON
   # {a: account_tag, t: tunnel id, s: secret}; rebuild it from known values.
