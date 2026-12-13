@@ -56,6 +56,19 @@ resource "kubernetes_deployment_v1" "api_prod" {
             name  = "BACKEND__CACHE__URL"
             value = "redis://default:$(REDIS_PASSWORD)@quickticket-redis-prod.${var.namespace}.svc.cluster.local:6379/0"
           }
+          # Task queue: the API enqueues sync_event (search) and
+          # send_ticket_emails tasks on request teardown; without these
+          # asynctasq defaults to localhost:6379 and every dispatch fails
+          # ("Failed to dispatch task ... Connection refused"). Mirrors
+          # worker_prod below and deploy/k8s/api-dev.yaml in the app repo.
+          env {
+            name  = "ASYNCTASQ_DRIVER"
+            value = "redis"
+          }
+          env {
+            name  = "ASYNCTASQ_REDIS_URL"
+            value = "redis://default:$(REDIS_PASSWORD)@quickticket-redis-prod.${var.namespace}.svc.cluster.local:6379/0"
+          }
           env {
             name  = "BACKEND__SECURITY__ALLOWED_HOSTS"
             value = "[\"quickticket.aerosol.dev\"]"
