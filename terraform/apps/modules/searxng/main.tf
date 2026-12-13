@@ -72,7 +72,7 @@ resource "kubernetes_deployment_v1" "searxng" {
       spec {
         container {
           name  = "searxng"
-          image = "docker.io/searxng/searxng@sha256:a31763b7af3caf6ae9aac1816ba774214eb550252e06a4998f276ded8d60461b"
+          image = "docker.io/searxng/searxng@sha256:2c7656ab9a5f6d50783c9345174d126c070de859ac784045b603b90db7effcd0"
           env {
       name = "SEARXNG_BASE_URL"
       value = "http://searxng.searxng.svc:8080/"

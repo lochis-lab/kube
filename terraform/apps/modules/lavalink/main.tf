@@ -109,7 +109,7 @@ resource "kubernetes_deployment_v1" "lavalink" {
       spec {
         container {
           name            = "lavalink"
-          image           = "ghcr.io/lavalink-devs/lavalink:4.2.2"
+          image           = "ghcr.io/lavalink-devs/lavalink:4.3.0"
           image_pull_policy = "Always"
           port {
             container_port = 8080
