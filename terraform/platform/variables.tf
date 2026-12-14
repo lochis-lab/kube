@@ -31,6 +31,12 @@ variable "pihole_local_dns" {
     "192.168.10.170 ha.vanderloch.com",
     "192.168.10.170 firecrawl.vanderloch.com",
     "192.168.10.170 headscale.vanderloch.com",
+    # tailscale-only: cloudreve left the CF tunnel (2026-12-14) — the zone's
+    # managed challenge 403s its desktop/WebDAV/API clients, which cannot
+    # solve challenges (same as browser fetch()). Resolved via Pi-hole
+    # split-DNS for LAN + tailnet clients; the public DNS record is removed
+    # (cloudflare.tf no longer declares one). Same pattern as ha.
+    "192.168.10.170 cloudreve.vanderloch.com",
     # tailscale-only: roamgate (herdr web client) on the happy-agent-01 VM;
     # roam rides Traefik .170:443 like everything else. (The VM's split record
     # was removed 2026-11-22: cluster pods can't see split-DNS — CoreDNS →
@@ -81,9 +87,9 @@ variable "authentik_redis_password" {
 }
 
 variable "cloudflare_api_token" {
-     description = "Cloudflare API token for tunnel + DNS management"
-     type        = string
-     sensitive   = true
+  description = "Cloudflare API token for tunnel + DNS management"
+  type        = string
+  sensitive   = true
 }
 
 variable "cloudflare_account_id" {
