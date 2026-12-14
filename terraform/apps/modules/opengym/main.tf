@@ -82,7 +82,7 @@ resource "kubernetes_deployment_v1" "opengym_api" {
       spec {
         container {
           name  = "api"
-          image = "ghcr.io/duartesantos8/opengym-api@sha256:1913df42d97a3187a02281359b4b8b4835c844ea0f6665cb17cca07e74ec7f00" # latest
+          image = "ghcr.io/duartesantos8/opengym-api@sha256:8f66d869af24b6c41cdb847f4ade24a42eae0d415389a6e2a51e9899fd2f4056" # latest
           port {
             container_port = 3000
           }
@@ -190,7 +190,7 @@ resource "kubernetes_deployment_v1" "opengym_web" {
         # $$ escapes to literal $ in heredocs.
         init_container {
           name    = "fetch-media"
-          image   = "alpine/git@sha256:e4b3f90659bd0bb4f68a3ebbefe976ec5d7b65e9299ec7f11448ecb876b719ec" # 2.54.1
+          image   = "alpine/git@sha256:af4922c521d27bb75cb34e3c88c763134fec1d454a8e1f857a17558f5ea52fb1" # 2.54.1
           command = ["/bin/sh", "-c", <<-EOT
             mkdir -p /media/img /media/gif
             if [ -z "$$(ls -A /media/img 2>/dev/null)" ]; then
@@ -210,7 +210,7 @@ resource "kubernetes_deployment_v1" "opengym_web" {
         }
         container {
           name  = "web"
-          image = "ghcr.io/duartesantos8/opengym-web@sha256:0090133859add25df7e53d707176071d10654bac4611ab57924430b76f6b0d53" # latest
+          image = "ghcr.io/duartesantos8/opengym-web@sha256:082c6734871eed56d9f870cc6184d7bbf40e0e790cf2d151912bf0139f6ea681" # latest
           port {
             container_port = 80
           }
