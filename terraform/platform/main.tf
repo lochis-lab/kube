@@ -236,7 +236,7 @@ resource "helm_release" "traefik" {
   namespace  = "traefik"
   repository = "https://helm.traefik.io/traefik"
   chart      = "traefik"
-  version    = "43.2.0"
+  version    = "43.3.1"
 
   values = [yamlencode({
     additionalArguments = [
