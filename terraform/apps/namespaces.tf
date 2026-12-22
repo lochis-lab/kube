@@ -139,9 +139,9 @@ resource "kubernetes_namespace_v1" "opengym" {
   }
 }
 
-resource "kubernetes_namespace_v1" "roamgate" {
+resource "kubernetes_namespace_v1" "roam" {
   metadata {
-    name = "roamgate"
+    name = "roam"
   }
   lifecycle {
     ignore_changes = [metadata[0].annotations]

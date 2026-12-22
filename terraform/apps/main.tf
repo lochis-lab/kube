@@ -99,11 +99,12 @@ module "opengym" {
   namespace = kubernetes_namespace_v1.opengym.metadata[0].name
 }
 
-# Roamgate — herdr web client on the happy-agent-01 VM (tailnet-only publish;
-# ExternalName + IngressRoute, upstream DNS record in platform pihole_local_dns).
-module "roamgate" {
-  source    = "./modules/roamgate"
-  namespace = kubernetes_namespace_v1.roamgate.metadata[0].name
+# Roam: Pi Roam on the happy-agent-01 VM. Static Endpoints + IngressRoute on
+# websecure (modules/roam), tailnet/LAN-only: no Cloudflare tunnel entry. The
+# name resolves through the Pi-hole and headscale split-DNS records.
+module "roam" {
+  source    = "./modules/roam"
+  namespace = kubernetes_namespace_v1.roam.metadata[0].name
 }
 
 # ntfy — tailnet-only push notifications (see modules/ntfy/main.tf header)
