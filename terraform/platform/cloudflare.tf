@@ -34,9 +34,11 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "lochis" {
       # A record for auth.vanderloch.com must be removed before/at apply —
       # A + proxied CNAME cannot coexist.
       { hostname = "auth.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:2459" },
-      # cloudreve removed 2026-12-14: tailscale-only now (Pi-hole split-DNS in
-      # variables.tf). The zone's managed challenge 403'd its desktop/WebDAV
-      # clients.
+      # cloudreve: back on the tunnel (tailscale-only 2026-12-14 to 2026-12-22,
+      # PR #205). The vanderloch.com zone still challenges every proxied host,
+      # so non-browser clients (desktop/WebDAV/mobile) stay 403 until a WAF
+      # skip rule covers this hostname.
+      { hostname = "cloudreve.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:443" },
       { hostname = "gym.vanderloch.com", service = "https://traefik.traefik.svc.cluster.local:443" },
 
       { hostname = "qt-dev.aerosol.dev", service = "https://traefik.traefik.svc.cluster.local:443" },
@@ -203,6 +205,18 @@ resource "cloudflare_dns_record" "quickticket" {
 resource "cloudflare_dns_record" "search-qt" {
   zone_id = var.cloudflare_zone_id_aerosol
   name    = "search-qt"
+  content = "${cloudflare_zero_trust_tunnel_cloudflared.lochis.id}.cfargotunnel.com"
+  type    = "CNAME"
+  ttl     = 1
+  proxied = true
+}
+
+# cloudreve (file storage) - re-added to the tunnel; PR #205 had made it
+# tailscale-only. Clean create: no A/CNAME exists for this name (the
+# split-DNS entry in variables.tf is dropped in the same apply).
+resource "cloudflare_dns_record" "cloudreve" {
+  zone_id = var.cloudflare_zone_id_vanderloch
+  name    = "cloudreve"
   content = "${cloudflare_zero_trust_tunnel_cloudflared.lochis.id}.cfargotunnel.com"
   type    = "CNAME"
   ttl     = 1
