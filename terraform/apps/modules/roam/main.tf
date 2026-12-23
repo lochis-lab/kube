@@ -4,6 +4,10 @@
 # cluster's Traefik can reach it. This module only publishes it: selector-less
 # Service + Endpoints -> IngressRoute on websecure :443.
 #
+# The preview gateway (pi-<slug>.vanderloch.com) is the same shape on the
+# preview port (127.0.0.1:8798 on the VM, forwarded the same way; the VM
+# systemd socket unit is separate work). See ingress.tf for its host rule.
+#
 # TAILNET/LAN-ONLY by design: no Cloudflare tunnel entry and no public DNS
 # record, so the hostname never leaves the homelab. The name resolves only
 # through Pi-hole split-DNS for LAN clients and through headscale's split-DNS
@@ -31,6 +35,12 @@ variable "roam_port" {
   default = 8799
 }
 
+variable "preview_port" {
+  description = "Preview gateway port on the VM (Sites pane: pi-<slug>.vanderloch.com)"
+  type        = number
+  default     = 8798
+}
+
 resource "kubernetes_service_v1" "roam" {
   metadata {
     name      = "roam"
@@ -56,6 +66,35 @@ resource "kubernetes_endpoints_v1" "roam" {
     }
     port {
       port = var.roam_port
+    }
+  }
+}
+
+resource "kubernetes_service_v1" "roam_preview" {
+  metadata {
+    name      = "roam-preview"
+    namespace = var.namespace
+  }
+  spec {
+    port {
+      port        = var.preview_port
+      target_port = var.preview_port
+    }
+    # selector-less: endpoints are managed manually below
+  }
+}
+
+resource "kubernetes_endpoints_v1" "roam_preview" {
+  metadata {
+    name      = kubernetes_service_v1.roam_preview.metadata[0].name
+    namespace = var.namespace
+  }
+  subset {
+    address {
+      ip = var.roam_vm_ip
+    }
+    port {
+      port = var.preview_port
     }
   }
 }

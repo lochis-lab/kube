@@ -37,6 +37,10 @@ variable "pihole_local_dns" {
     # node resolv.conf ≠ Pi-hole — so the roamgate module uses a static
     # Endpoints IP instead. Upstream IP = Pi-hole DHCP reservation.)
     "192.168.10.170 roam.vanderloch.com",
+    # pi-<slug>.vanderloch.com (Roam Site previews) has NO entry here on
+    # purpose: addn-hosts has no wildcard syntax, and a dnsmasq
+    # `address=/vanderloch.com/...` wildcard would swallow the whole subtree
+    # (public auth/school names included). Open question, see the PR.
     "192.168.10.170 ntfy.vanderloch.com",
     "192.168.10.170 mattermost.vanderloch.com",
   ]
