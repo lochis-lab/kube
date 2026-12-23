@@ -190,7 +190,7 @@ resource "kubernetes_deployment_v1" "opengym_web" {
         # $$ escapes to literal $ in heredocs.
         init_container {
           name    = "fetch-media"
-          image   = "alpine/git@sha256:af4922c521d27bb75cb34e3c88c763134fec1d454a8e1f857a17558f5ea52fb1" # 2.54.1
+          image   = "alpine/git@sha256:9715cfe170c5ace9f686bf65e325bca30296b8ad7ba20a910e4db2df17a224d5" # 2.54.1
           command = ["/bin/sh", "-c", <<-EOT
             mkdir -p /media/img /media/gif
             if [ -z "$$(ls -A /media/img 2>/dev/null)" ]; then
