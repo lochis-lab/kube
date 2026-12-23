@@ -69,10 +69,10 @@ resource "kubernetes_config_map_v1" "config" {
         - { name: "firecrawl.vanderloch.com", type: A, value: "192.168.10.170" }
         - { name: "headscale.vanderloch.com", type: A, value: "192.168.10.170" }
         - { name: "roam.vanderloch.com", type: A, value: "192.168.10.170" }
-        # No pi-<slug>.vanderloch.com entry: extra_records has no wildcard
-        # support (juanfont/headscale#2159). Tailnet clients still reach
-        # Pi-hole for vanderloch.com via the split DNS above, so the
-        # wildcard question is the same one as for LAN clients.
+        # No pi-<slug>.preview.vanderloch.com entry: extra_records has no
+        # wildcard support (juanfont/headscale#2159). Tailnet clients reach
+        # Pi-hole for vanderloch.com via the split DNS above, and Pi-hole
+        # answers the preview subtree with a dnsmasq wildcard.
         - { name: "ntfy.vanderloch.com", type: A, value: "192.168.10.170" }
         - { name: "mattermost.vanderloch.com", type: A, value: "192.168.10.170" }
 
