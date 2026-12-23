@@ -28,14 +28,41 @@ resource "kubernetes_manifest" "roam_ir" {
   }
 }
 
-# Preview gateway for the Sites pane: one label under vanderloch.com
-# (https://pi-<slug>.vanderloch.com/), so the existing lochis-tls wildcard
-# cert covers it. The regexp is anchored and the label class excludes dots,
-# so it never catches roam.vanderloch.com or other vanderloch services.
-# Traefik v3 HostRegexp takes a plain Go regexp.
+# Preview gateway for the Sites pane: one label under preview.vanderloch.com
+# (https://pi-<slug>.preview.vanderloch.com/). The regexp is anchored and the
+# label class excludes dots, so it never catches roam.vanderloch.com or other
+# vanderloch services. Traefik v3 HostRegexp takes a plain Go regexp.
 #
-# DNS is the open question: neither Pi-hole addn-hosts nor Headscale
-# extra_records can express a one-label wildcard (see the PR description).
+# DNS: Pi-hole answers the whole preview subtree with the dnsmasq wildcard
+# `address=/preview.vanderloch.com/...` (terraform/platform/main.tf); tailnet
+# clients reach Pi-hole through headscale's split DNS for vanderloch.com.
+#
+# TLS: the lochis-tls wildcard covers only *.vanderloch.com (one label), so
+# this host needs its own *.preview.vanderloch.com certificate. The
+# letsencrypt-production ClusterIssuer is cluster-installed and NOT managed
+# in this repo (see the cert-manager release comment in platform/main.tf);
+# the Certificate below is the in-repo piece, and cert-manager issues into
+# this namespace, so the IngressRoute references the secret directly (no
+# Reflector).
+resource "kubernetes_manifest" "roam_preview_cert" {
+  manifest = {
+    apiVersion = "cert-manager.io/v1"
+    kind       = "Certificate"
+    metadata = {
+      name      = "roam-preview-tls"
+      namespace = var.namespace
+    }
+    spec = {
+      secretName = "roam-preview-tls"
+      dnsNames   = ["*.preview.vanderloch.com"]
+      issuerRef = {
+        name = "letsencrypt-production"
+        kind = "ClusterIssuer"
+      }
+    }
+  }
+}
+
 resource "kubernetes_manifest" "roam_preview_ir" {
   manifest = {
     apiVersion = "traefik.io/v1alpha1"
@@ -52,13 +79,13 @@ resource "kubernetes_manifest" "roam_preview_ir" {
       entryPoints = ["websecure"]
       routes = [{
         kind  = "Rule"
-        match = "HostRegexp(`^pi-[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.vanderloch\\.com$`)"
+        match = "HostRegexp(`^pi-[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.preview\\.vanderloch\\.com$`)"
         services = [{
           name = kubernetes_service_v1.roam_preview.metadata[0].name
           port = var.preview_port
         }]
       }]
-      tls = { secretName = "lochis-tls" }
+      tls = { secretName = "roam-preview-tls" }
     }
   }
 }

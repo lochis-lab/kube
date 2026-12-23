@@ -126,9 +126,16 @@ resource "helm_release" "pihole" {
       type           = "LoadBalancer"
     }
     # Local split-DNS records → chart renders them into the
-    # my-pihole-custom-dnsmasq ConfigMap `addn-hosts` 
+    # my-pihole-custom-dnsmasq ConfigMap `addn-hosts`
     dnsmasq = {
       additionalHostsEntries = var.pihole_local_dns
+      # Subtree wildcard for Roam Site previews: dnsmasq answers every
+      # pi-<slug>.preview.vanderloch.com. Scoped to the preview subtree on
+      # purpose, so the public auth/school names under vanderloch.com are
+      # never swallowed. Rendered into the chart's 02-custom.conf.
+      customDnsEntries = [
+        "address=/preview.vanderloch.com/192.168.10.170",
+      ]
     }
   })]
 
